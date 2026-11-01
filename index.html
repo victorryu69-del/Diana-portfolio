@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diana Alcalde — Designer Gráfica</title>
+<meta name="description" content="Portfólio de Diana Alcalde, designer gráfica. Identidade visual, editorial e social media.">
+<meta property="og:title" content="Diana Alcalde — Designer Gráfica">
+<meta property="og:description" content="Portfólio de Diana Alcalde, designer gráfica.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F2591A">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Decide o idioma e o "reduzir movimento" antes de pintar a página
+  (function () {
+    var l = null;
+    try { l = localStorage.getItem('lang'); } catch (e) {}
+    if (l !== 'pt' && l !== 'en') l = (navigator.language || 'pt').toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en';
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
+    document.documentElement.dataset.lang = l;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('rm');
+  })();
+</script>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<div id="lang" role="group" aria-label="Idioma" data-i18n-aria="lang.label">
+  <button type="button" data-set-lang="pt">PT</button>
+  <button type="button" data-set-lang="en">EN</button>
+</div>
+
+<main>
+  <section id="inicio">
+    <h1 class="sr-only">Diana Alcalde</h1>
+    <div id="blk">
+      <div class="tagrow"><span id="sw"><span id="stk" data-i18n="hero.tag">DESIGNER GRÁFICA</span></span></div>
+      <div class="r" id="r1"><span class="n" id="aDiana" aria-hidden="true">DIANA</span><a class="m" id="aCont" href="#contatos" data-i18n="nav.contato">contatos</a></div>
+      <div class="r" id="r2"><a class="m" id="aSobre" href="#sobre" data-i18n="nav.sobre">sobre</a><span class="n" id="aAlc" aria-hidden="true">ALCALDE</span></div>
+      <div class="r r3"><a class="m" id="aTrab" href="#trabalhos" data-i18n="nav.trabalhos">trabalhos</a></div>
+    </div>
+  </section>
+
+  <section id="trabalhos" class="sec">
+    <h2 class="sec-title wrap"><span class="m" data-i18n="nav.trabalhos" data-split>trabalhos</span></h2>
+    <div id="projects"></div>
+    <p class="wrap back fade"><a href="#inicio" data-i18n="back">voltar ao início ↑</a></p>
+  </section>
+
+  <section id="sobre" class="sec">
+    <h2 class="sec-title wrap"><span class="m" data-i18n="nav.sobre" data-split>sobre</span></h2>
+    <div class="wrap about">
+      <figure class="about-photo fade" id="aboutPhoto"></figure>
+      <div class="about-body">
+        <p class="about-text fade" id="aboutText"></p>
+        <h3 class="label fade" data-i18n="sobre.servicesLabel">Serviços</h3>
+        <ul class="services fade" id="services"></ul>
+      </div>
+    </div>
+    <p class="wrap back fade"><a href="#inicio" data-i18n="back">voltar ao início ↑</a></p>
+  </section>
+
+  <section id="contatos" class="sec">
+    <h2 class="sec-title wrap"><span class="m" data-i18n="nav.contato" data-split>contatos</span></h2>
+    <ul class="wrap contacts" id="contacts"></ul>
+    <p class="wrap cv fade" id="cv"></p>
+    <p class="wrap back fade"><a href="#inicio" data-i18n="back">voltar ao início ↑</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">© <span id="year">2026</span> Diana Alcalde</footer>
+
+<div id="dot" aria-hidden="true"></div>
+
+<script src="js/content.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
