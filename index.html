@@ -53,15 +53,9 @@
   </section>
 
   <section id="sobre" class="sec">
-    <h2 class="sec-title wrap"><span class="m" data-i18n="nav.sobre" data-split>sobre</span></h2>
-    <div class="wrap about">
-      <figure class="about-photo fade" id="aboutPhoto"></figure>
-      <div class="about-body">
-        <p class="about-text fade" id="aboutText"></p>
-        <h3 class="label fade" data-i18n="sobre.servicesLabel">Serviços</h3>
-        <ul class="services fade" id="services"></ul>
-      </div>
-    </div>
+    <h2 class="sec-title wrap"><span class="m" data-i18n="sobre.title" data-split>sobre mim</span></h2>
+    <div class="deck" id="deck" data-state="closed"></div>
+    <div class="deck-ui wrap"><button type="button" class="deck-btn" id="deckBtn" hidden></button></div>
     <p class="wrap back fade"><a href="#inicio" data-i18n="back">voltar ao início ↑</a></p>
   </section>
 
@@ -78,6 +72,7 @@
 <div id="dot" aria-hidden="true"></div>
 
 <script src="js/content.js"></script>
+<script src="js/deck.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,420 @@
+/* Sobre mim: pacote de figurinhas → carta sorteada → pilha de cartas → grimório
+   Movimento: o arrasto segue o dedo direto no transform; ao soltar, a carta segue
+   com a velocidade real do gesto (física em requestAnimationFrame) ou volta com mola.
+   As mudanças de estado (dar as cartas, grimório, fechar o pacote) são transições
+   CSS com curva de mola, que podem ser interrompidas no meio. */
+window.Deck = (function () {
+  // Pilha bagunçada: [x px, y px, giro graus]
+  const JIT = [[0, 0, 0], [-14, 10, -7], [16, -6, 6], [-8, 14, -4], [12, -12, 9], [-18, 4, -10]];
+  // Grimório: [x em larguras de carta, y em alturas de carta, giro, escala]
+  const FAN = [[-0.84, -0.3, -14, 0.44], [-0.98, 0, -4, 0.44], [-0.84, 0.3, 10, 0.44], [0.84, -0.3, 14, 0.44], [0.98, 0, 4, 0.44], [0.84, 0.3, -10, 0.44]];
+  const FAN_M = [[-0.4, -0.43, -6, 0.34], [0, -0.45, 0, 0.34], [0.4, -0.43, 6, 0.34], [-0.4, 0.43, 6, 0.34], [0, 0.45, 0, 0.34], [0.4, 0.43, -6, 0.34]];
+  const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
+  const IDLE_HINT = 7000; // a dica de gesto só se repete se a pessoa ficar parada
+
+  let el, btn, hint, C, t = k => k, reduce = false;
+  let state = 'closed', order = [], timer = null, visible = false, thrown = false, drag = null, idle = null, peeked = false;
+  const cards = () => [...el.querySelectorAll('.card')];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = (x, y, r, s) => `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
+
+  function init(stage, button, content, reduced) {
+    el = stage; btn = button; C = content; reduce = reduced;
+    order = C.about.cards.map((_, i) => i);
+    el.innerHTML = `
+      <div class="pack">
+        <div class="pack-strip" role="button" tabindex="0"><span class="pack-hint"></span></div>
+        <div class="pack-body">
+          <span class="pack-name">DIANA<br>ALCALDE</span>
+          <span class="pack-sticker"></span>
+          <span class="pack-count"></span>
+        </div>
+      </div>
+      ${C.about.cards.map((c, i) => `
+      <article class="card" data-i="${i}">
+        <div class="card-inner">
+          <div class="card-face">
+            <div class="card-photos">${c.photos.map((p, k) => `<img src="${esc(p)}" alt="" loading="lazy" decoding="async" draggable="false"${k === 0 ? ' class="on"' : ''}>`).join('')}</div>
+            <div class="card-dots">${c.photos.map((_, k) => `<button type="button" data-k="${k}"${k === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+            <p class="card-label"></p>
+            <h3 class="card-title"></h3>
+            <p class="card-desc"></p>
+          </div>
+          <div class="card-back" aria-hidden="true"><span>DA</span></div>
+        </div>
+      </article>`).join('')}
+      <figure class="grim-photo">
+        <img src="${esc(C.about.photo)}" alt="Diana Alcalde" loading="lazy" decoding="async" draggable="false">
+        <figcaption>Diana Alcalde</figcaption>
+      </figure>`;
+
+    hint = document.createElement('p');
+    hint.className = 'deck-hint';
+    hint.setAttribute('aria-live', 'polite');
+    btn.before(hint);
+
+    if (reduce) state = 'static';
+    bindPack(); bindCards();
+    btn.addEventListener('click', () => { if (state === 'grimoire') shuffle(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(e => {
+        visible = e[0].isIntersecting;
+        if (visible && state === 'closed' && !peeked) { peeked = true; setTimeout(peekStrip, 900); }
+      }, { threshold: 0.4 }).observe(el);
+    } else visible = true;
+    addEventListener('resize', layout);
+    layout();
+  }
+
+  function setLang(lang) {
+    const pick = o => (o && (o[lang] || o.pt)) || '';
+    el.querySelector('.pack-hint').textContent = t('deck.drag');
+    el.querySelector('.pack-strip').setAttribute('aria-label', t('deck.tearAria'));
+    el.querySelector('.pack-sticker').textContent = t('sobre.title');
+    el.querySelector('.pack-count').textContent = t('deck.count');
+    cards().forEach(card => {
+      const c = C.about.cards[+card.dataset.i];
+      card.querySelector('.card-label').textContent = pick(c.label);
+      card.querySelector('.card-title').textContent = pick(c.title);
+      const d = pick(c.desc);
+      card.querySelector('.card-desc').textContent = d;
+      card.querySelector('.card-desc').hidden = !d;
+      card.querySelectorAll('.card-photos img').forEach(im => { im.alt = pick(c.title); });
+      card.querySelectorAll('.card-dots button').forEach((b, k) => b.setAttribute('aria-label', `${t('deck.photo')} ${k + 1}`));
+    });
+    ui(true);
+  }
+
+  /* ---------- Posições (transições CSS com mola) ---------- */
+  function place(card, x, y, r, s, z, delay) {
+    card.style.setProperty('--x', x + 'px');
+    card.style.setProperty('--y', y + 'px');
+    card.style.setProperty('--r', r + 'deg');
+    card.style.setProperty('--s', s);
+    card.style.setProperty('--d', (delay || 0) + 'ms');
+    card.style.zIndex = z;
+    card._home = { x, y, r, s };
+  }
+
+  // Lê onde a carta está de fato na tela (mesmo no meio de uma transição)
+  function readPos(card) {
+    const m = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+    return { x: m.e + card.offsetWidth / 2, y: m.f + card.offsetHeight / 2, r: Math.atan2(m.b, m.a) * 180 / Math.PI, s: Math.hypot(m.a, m.b) };
+  }
+
+  function layout() {
+    el.dataset.state = state;
+    const all = cards(), cw = all[0].offsetWidth, ch = all[0].offsetHeight;
+    all.forEach(c => {
+      if (c._flying) return;
+      c.classList.remove('top', 'up', 'gone');
+      c.removeAttribute('tabindex'); c.removeAttribute('aria-label');
+    });
+    if (state === 'static') { all.forEach(c => c.classList.add('up')); ui(); return; }
+    if (state === 'grimoire') {
+      const fan = matchMedia('(max-width: 640px)').matches ? FAN_M : FAN;
+      all.forEach(c => { const i = +c.dataset.i, p = fan[i]; c.classList.add('up'); place(c, p[0] * cw, p[1] * ch, p[2], p[3], 5, i * 70); });
+      ui(); return;
+    }
+    all.forEach(c => {
+      if (c._flying) return;
+      const i = +c.dataset.i, k = order.indexOf(i);
+      if (k < 0) { c.classList.add('gone'); return; }
+      if (state === 'closed') {
+        const j = k === 1 ? [-12, 6, -9] : k === 2 ? [12, -4, 7] : [0, 0, 0];
+        place(c, j[0], j[1], j[2], 1, 10 - k, k * 30);
+      } else if (state === 'drawn') {
+        place(c, 0, k === 0 ? -ch * 0.12 : 0, 0, 1, k === 0 ? 30 : 10 - k);
+      } else {
+        const j = JIT[Math.min(k, JIT.length - 1)];
+        place(c, j[0], j[1], j[2], 1, 10 - k, k * 40);
+        if (k === 0) { c.classList.add('top', 'up'); c.tabIndex = 0; c.setAttribute('aria-label', t('deck.next')); }
+      }
+    });
+    ui();
+  }
+
+  // A dica troca com um fade curto e desfoque, sem piscar em loop
+  function ui(force) {
+    const tip = state === 'closed' ? 'deck.tearHint' : state === 'stack' && !thrown ? 'deck.throwHint' : '';
+    const text = tip ? t(tip) : '';
+    if (force || hint.textContent !== text) {
+      hint.textContent = text;
+      if (text && !reduce) hint.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(4px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 350, easing: EASE_OUT });
+    }
+    btn.hidden = state !== 'grimoire';
+    btn.textContent = t('deck.shuffle');
+  }
+
+  /* ---------- Dicas de gesto: uma vez, e de novo só se a pessoa ficar parada ---------- */
+  function armIdle(fn) { clearTimeout(idle); idle = setTimeout(fn, IDLE_HINT); }
+
+  function peekStrip() {
+    if (reduce || state !== 'closed' || !visible) return;
+    const strip = el.querySelector('.pack-strip');
+    strip.style.transformOrigin = '100% 100%';
+    strip.animate([{ transform: 'none' }, { transform: 'rotate(5deg) translateX(4px)' }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+    armIdle(peekStrip);
+  }
+
+  function nudgeCard() {
+    if (reduce || state !== 'stack' || thrown || drag) return;
+    const top = el.querySelector('.card.top .card-inner');
+    if (!top) return;
+    top.animate([
+      { transform: 'none' },
+      { transform: 'translate(0, -18px) rotate(-3deg)', offset: 0.35 },
+      { transform: 'none' }
+    ], { duration: 800, easing: 'cubic-bezier(.34,1.3,.64,1)' });
+    armIdle(nudgeCard);
+  }
+
+  /* ---------- Rasgar o pacote ---------- */
+  function bindPack() {
+    const strip = el.querySelector('.pack-strip'), pack = el.querySelector('.pack');
+    let sx = null, dir = 0, p = 0, vx = 0, lx = 0, lt = 0;
+    strip.addEventListener('pointerdown', e => {
+      if (state !== 'closed') return;
+      clearTimeout(idle);
+      strip.getAnimations().forEach(a => a.cancel());
+      sx = lx = e.clientX; lt = performance.now(); dir = 0; p = 0; vx = 0;
+      try { strip.setPointerCapture(e.pointerId); } catch (_) {}
+      strip.classList.add('drag'); pack.classList.add('drag');
+    });
+    strip.addEventListener('pointermove', e => {
+      if (sx === null) return;
+      const now = performance.now();
+      vx = vx * 0.6 + ((e.clientX - lx) / Math.max(1, now - lt)) * 0.4; lx = e.clientX; lt = now;
+      const dx = e.clientX - sx;
+      if (!dir && Math.abs(dx) > 4) dir = Math.sign(dx);
+      if (!dir) return;
+      p = Math.max(0, Math.min(1, dx * dir / (pack.offsetWidth * 0.8)));
+      // a ponta puxada levanta e o pacote cede um pouco para o lado, como papel resistindo
+      strip.style.transformOrigin = dir > 0 ? '100% 100%' : '0 100%';
+      strip.style.transform = `translateX(${dir * p * 14}px) rotate(${dir * p * 16}deg)`;
+      pack.style.transform = `translate(-50%, -50%) rotate(${-2 + dir * p * 2.5}deg)`;
+    });
+    const end = () => {
+      if (sx === null) return;
+      sx = null;
+      strip.classList.remove('drag'); pack.classList.remove('drag');
+      pack.style.transition = 'transform .5s var(--spring)';
+      pack.style.transform = '';
+      setTimeout(() => { pack.style.transition = ''; }, 500);
+      if (p > 0.5 || (Math.abs(vx) > 0.8 && p > 0.2)) tear(dir || Math.sign(vx) || 1, vx);
+      else { strip.style.transform = ''; armIdle(peekStrip); }
+    };
+    strip.addEventListener('pointerup', end);
+    strip.addEventListener('pointercancel', end);
+    strip.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && state === 'closed') { e.preventDefault(); tear(1, 0, true); }
+    });
+  }
+
+  function tear(dir, vx, keyboard) {
+    if (state !== 'closed') return;
+    clearTimeout(idle);
+    const strip = el.querySelector('.pack-strip'), pack = el.querySelector('.pack');
+    state = 'tearing';
+    ui();
+    if (keyboard) strip.style.visibility = 'hidden';
+    else {
+      // a faixa sai com a velocidade do puxão, cai com gravidade e gira
+      const r0 = strip.getBoundingClientRect(), m = new DOMMatrixReadOnly(getComputedStyle(strip).transform);
+      let x = m.e, y = m.f, r = Math.atan2(m.b, m.a) * 180 / Math.PI;
+      let vX = Math.sign(dir) * Math.max(Math.abs(vx), 0.9), vY = -0.55, last = performance.now(), op = 1;
+      strip.style.transition = 'none';
+      const step = now => {
+        const dt = Math.min(32, now - last); last = now;
+        vY += 0.0028 * dt; x += vX * dt; y += vY * dt; r += vX * 0.09 * dt; op -= dt / 700;
+        strip.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg)`;
+        strip.style.opacity = Math.max(0, op);
+        if (op > 0 && r0.top + y < innerHeight + 200) requestAnimationFrame(step);
+        else strip.style.visibility = 'hidden';
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => { if (state !== 'closed') strip.style.visibility = 'hidden'; }, 1500);
+    }
+    // o pacote dá um tranco curto para baixo e volta, como quem acabou de abrir
+    pack.animate([
+      { transform: 'translate(-50%, -50%) rotate(-2deg)' },
+      { transform: 'translate(-50%, calc(-50% + 7px)) rotate(-1deg)', offset: 0.3 },
+      { transform: 'translate(-50%, -50%) rotate(-2deg)' }
+    ], { duration: 420, easing: EASE_OUT });
+    setTimeout(() => { state = 'drawn'; layout(); }, 380);
+    setTimeout(() => { state = 'stack'; layout(); startPhotos(); setTimeout(nudgeCard, 1400); }, 1300);
+  }
+
+  /* ---------- Jogar a carta pra qualquer lado ---------- */
+  function bindCards() {
+    el.addEventListener('pointerdown', e => {
+      const card = e.target.closest('.card.top');
+      if (!card || state !== 'stack' || e.target.closest('.card-dots')) return;
+      e.preventDefault();
+      clearTimeout(idle);
+      card.querySelector('.card-inner').getAnimations().forEach(a => a.cancel());
+      cancelAnimationFrame(card._raf); clearTimeout(card._safe);
+      const p = readPos(card), r = card.getBoundingClientRect(), now = performance.now();
+      drag = {
+        card, id: e.pointerId, base: p, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, samples: [[e.clientX, e.clientY, now]],
+        // pegar mais perto da borda gira mais, como uma alavanca
+        lever: (e.clientY - (r.top + r.height / 2)) / r.height
+      };
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      card.classList.add('drag');
+      // levanta um pouco ao pegar
+      card.style.transition = 'transform .15s ' + EASE_OUT;
+      card.style.transform = T(p.x, p.y, p.r, 1.04);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const now = performance.now();
+      drag.samples.push([e.clientX, e.clientY, now]);
+      while (drag.samples.length > 2 && now - drag.samples[0][2] > 90) drag.samples.shift();
+      drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0;
+      const b = drag.base;
+      drag.card.style.transition = 'none';
+      drag.card.style.transform = T(b.x + drag.dx, b.y + drag.dy, b.r + drag.dx * 0.05 * (1 - drag.lever), 1.04);
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      d.card.classList.remove('drag');
+      // velocidade medida nos últimos ~90ms do gesto
+      const a = d.samples[0], z = d.samples[d.samples.length - 1], dt = Math.max(1, z[2] - a[2]);
+      const vx = (z[0] - a[0]) / dt, vy = (z[1] - a[1]) / dt, speed = Math.hypot(vx, vy), dist = Math.hypot(d.dx, d.dy);
+      const b = d.base, from = { x: b.x + d.dx, y: b.y + d.dy, r: b.r + d.dx * 0.05 * (1 - d.lever), s: 1.04 };
+      if (dist > d.card.offsetWidth * 0.45 || (speed > 0.45 && dist > 20)) {
+        const fx = speed > 0.3 ? vx : d.dx, fy = speed > 0.3 ? vy : d.dy, n = Math.hypot(fx, fy) || 1;
+        fly(d.card, from, fx / n, fy / n, Math.max(speed, 1.4));
+      } else springBack(d.card, from, vx, vy);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], Enter: [0, -1] };
+    el.addEventListener('keydown', e => {
+      const card = e.target.closest('.card.top');
+      if (card && keys[e.key] && state === 'stack') { e.preventDefault(); quickOut(card, ...keys[e.key]); }
+    });
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.card-dots button');
+      if (!b) return;
+      showPhoto(b.closest('.card'), +b.dataset.k);
+      startPhotos();
+    });
+  }
+
+  // Volta para o lugar com mola, partindo da velocidade em que foi solta
+  function springBack(card, from, vx, vy) {
+    const to = card._home, k = 0.0009, c = 0.052;
+    let x = from.x, y = from.y, r = from.r, s = from.s, ux = vx, uy = vy, ur = 0, us = 0, last = performance.now();
+    card.style.transition = 'none';
+    const step = now => {
+      const dt = Math.min(32, now - last); last = now;
+      for (let i = 0; i < dt; i += 4) {
+        ux += (-k * (x - to.x) - c * ux) * 4; x += ux * 4;
+        uy += (-k * (y - to.y) - c * uy) * 4; y += uy * 4;
+        ur += (-k * (r - to.r) - c * ur) * 4; r += ur * 4;
+        us += (-k * (s - to.s) - c * us) * 4; s += us * 4;
+      }
+      card.style.transform = T(x, y, r, s);
+      const still = Math.abs(x - to.x) + Math.abs(y - to.y) + Math.abs(r - to.r) < 0.3 && Math.hypot(ux, uy) < 0.01;
+      if (!still) card._raf = requestAnimationFrame(step);
+      else settle();
+    };
+    const settle = () => { cancelAnimationFrame(card._raf); clearTimeout(card._safe); card.style.transform = ''; card.style.transition = ''; armIdle(nudgeCard); };
+    // se o navegador pausar os quadros (aba em segundo plano), a carta volta direto
+    card._safe = setTimeout(settle, 1200);
+    card._raf = requestAnimationFrame(step);
+  }
+
+  // Sai voando com a velocidade do gesto; a próxima carta já vem para a frente
+  function fly(card, from, nx, ny, speed) {
+    card._flying = true;
+    card.classList.remove('top');
+    card.style.transition = 'none';
+    let x = from.x, y = from.y, r = from.r, op = 1, last = performance.now();
+    const vr = (nx || 0.3) * speed * 0.12, rect = el.getBoundingClientRect(), far = Math.max(innerWidth, innerHeight);
+    const step = now => {
+      const dt = Math.min(32, now - last); last = now;
+      x += nx * speed * dt; y += ny * speed * dt; r += vr * dt;
+      if (Math.hypot(x, y) > far * 0.35) op -= dt / 260;
+      card.style.transform = T(x, y, r, 1.04);
+      card.style.opacity = Math.max(0, op);
+      if (op > 0 && Math.hypot(x, y) < far * 1.2) card._raf = requestAnimationFrame(step);
+      else { clearTimeout(card._safe); land(card, x, y, r); }
+    };
+    card._safe = setTimeout(() => { cancelAnimationFrame(card._raf); if (card._flying) land(card, x + nx * far, y + ny * far, r); }, 1500);
+    card._raf = requestAnimationFrame(step);
+    advance();
+  }
+
+  // Teclado: sem show, só um deslize curto e rápido (ações de teclado não pedem animação)
+  function quickOut(card, nx, ny) {
+    card._flying = true;
+    card.classList.remove('top');
+    const p = card._home;
+    card.style.transition = `transform .16s ${EASE_OUT}, opacity .16s linear`;
+    card.style.transform = T(p.x + nx * 40, p.y + ny * 40, p.r, 1);
+    card.style.opacity = 0;
+    setTimeout(() => land(card, p.x + nx * 40, p.y + ny * 40, p.r), 170);
+    advance(true);
+  }
+
+  // Deixa a carta guardada fora da tela, invisível, no ponto onde ela sumiu
+  function land(card, x, y, r) {
+    card.style.transition = 'none';
+    place(card, x, y, r, 1, 40);
+    card.style.transform = ''; card.style.opacity = '';
+    card.classList.add('gone');
+    card._flying = false;
+    void card.offsetWidth;
+    card.style.transition = '';
+  }
+
+  function advance(focus) {
+    order.shift();
+    thrown = true;
+    clearTimeout(idle);
+    if (order.length) {
+      layout(); startPhotos();
+      if (focus) el.querySelector('.card.top')?.focus({ preventScroll: true });
+    } else {
+      stopPhotos(); ui();
+      setTimeout(() => { state = 'grimoire'; cards().forEach(c => showPhoto(c, 0)); layout(); }, 520);
+    }
+  }
+
+  // Recolhe as cartas e fecha o pacote de novo, com a faixa inteira
+  function shuffle() {
+    const strip = el.querySelector('.pack-strip');
+    strip.getAnimations().forEach(a => a.cancel());
+    strip.removeAttribute('style');
+    order = C.about.cards.map((_, i) => i);
+    cards().forEach(c => showPhoto(c, 0));
+    thrown = false;
+    state = 'closed';
+    layout();
+    if (document.activeElement === btn || document.activeElement === document.body) strip.focus({ preventScroll: true });
+    armIdle(peekStrip);
+  }
+
+  /* ---------- Carrossel de fotos (só a carta da frente) ---------- */
+  function showPhoto(card, k) {
+    card.querySelectorAll('.card-photos img').forEach((im, j) => im.classList.toggle('on', j === k));
+    card.querySelectorAll('.card-dots button').forEach((b, j) => { if (j === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    card.dataset.k = k;
+  }
+  function startPhotos() {
+    stopPhotos();
+    if (reduce || state !== 'stack') return;
+    timer = setInterval(() => {
+      if (!visible || document.hidden || drag) return;
+      const top = el.querySelector('.card.top');
+      if (top) showPhoto(top, ((+top.dataset.k || 0) + 1) % top.querySelectorAll('.card-photos img').length);
+    }, 3000);
+  }
+  function stopPhotos() { clearInterval(timer); timer = null; }
+
+  return { init, setLang, setT: fn => { t = fn; } };
+})();

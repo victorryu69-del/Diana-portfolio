@@ -13,7 +13,15 @@ window.CONTENT = {
       'nav.contato': 'contatos',
       'proj.more': 'ver mais imagens',
       'proj.less': 'fechar',
-      'sobre.servicesLabel': 'Serviços',
+      'sobre.title': 'sobre mim',
+      'deck.drag': 'arraste ← →',
+      'deck.tearAria': 'Rasgar o pacote',
+      'deck.tearHint': 'arraste a faixa de cima para o lado e rasgue o pacote',
+      'deck.count': '6 cartas',
+      'deck.throwHint': 'segure a carta e jogue pra qualquer lado',
+      'deck.next': 'Próxima carta',
+      'deck.photo': 'Foto',
+      'deck.shuffle': 'embaralhar de novo',
       'back': 'voltar ao início ↑',
       'lang.label': 'Idioma'
     },
@@ -25,23 +33,38 @@ window.CONTENT = {
       'nav.contato': 'contact',
       'proj.more': 'see more images',
       'proj.less': 'close',
-      'sobre.servicesLabel': 'Services',
+      'sobre.title': 'about me',
+      'deck.drag': 'drag ← →',
+      'deck.tearAria': 'Tear the pack open',
+      'deck.tearHint': 'drag the top strip sideways to tear the pack open',
+      'deck.count': '6 cards',
+      'deck.throwHint': 'hold the card and flick it any way you like',
+      'deck.next': 'Next card',
+      'deck.photo': 'Photo',
+      'deck.shuffle': 'shuffle again',
       'back': 'back to top ↑',
       'lang.label': 'Language'
     }
   },
 
-  // PROVISÓRIO: texto do sobre (primeira pessoa) e foto
+  // PROVISÓRIO: sobre mim = pacote com 6 cartas + foto dela no centro do grimório.
+  // Cada carta: rótulo pequeno, título grande, descrição curta (opcional, pode ficar '') e 3 fotos (4:5, de preferência WebP).
   about: {
-    photo: 'assets/placeholder/diana.svg', // troque pela foto dela ou use null para esconder
-    text: {
-      pt: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sou designer gráfica e sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-      en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. I am a graphic designer and sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
-    },
-    services: {
-      pt: ['Identidade visual', 'Editorial', 'Social media'],
-      en: ['Visual identity', 'Editorial', 'Social media']
-    }
+    photo: 'assets/placeholder/diana.svg',
+    cards: [
+      { label: { pt: 'Desde sempre em:', en: 'Always based in:' }, title: { pt: 'São Paulo', en: 'São Paulo' }, desc: { pt: 'Lorem ipsum dolor sit amet, consectetur.', en: 'Lorem ipsum dolor sit amet, consectetur.' },
+        photos: ['assets/placeholder/cartas/c1-1.svg', 'assets/placeholder/cartas/c1-2.svg', 'assets/placeholder/cartas/c1-3.svg'] },
+      { label: { pt: 'Lorem ipsum:', en: 'Lorem ipsum:' }, title: { pt: 'Dolor sit', en: 'Dolor sit' }, desc: { pt: 'Sed do eiusmod tempor incididunt ut labore.', en: 'Sed do eiusmod tempor incididunt ut labore.' },
+        photos: ['assets/placeholder/cartas/c2-1.svg', 'assets/placeholder/cartas/c2-2.svg', 'assets/placeholder/cartas/c2-3.svg'] },
+      { label: { pt: 'Consectetur:', en: 'Consectetur:' }, title: { pt: 'Adipiscing', en: 'Adipiscing' }, desc: { pt: 'Ut enim ad minim veniam, quis nostrud.', en: 'Ut enim ad minim veniam, quis nostrud.' },
+        photos: ['assets/placeholder/cartas/c3-1.svg', 'assets/placeholder/cartas/c3-2.svg', 'assets/placeholder/cartas/c3-3.svg'] },
+      { label: { pt: 'Sed do eiusmod:', en: 'Sed do eiusmod:' }, title: { pt: 'Tempor', en: 'Tempor' }, desc: { pt: 'Duis aute irure dolor in reprehenderit.', en: 'Duis aute irure dolor in reprehenderit.' },
+        photos: ['assets/placeholder/cartas/c4-1.svg', 'assets/placeholder/cartas/c4-2.svg', 'assets/placeholder/cartas/c4-3.svg'] },
+      { label: { pt: 'Ut labore:', en: 'Ut labore:' }, title: { pt: 'Magna aliqua', en: 'Magna aliqua' }, desc: { pt: 'Excepteur sint occaecat cupidatat.', en: 'Excepteur sint occaecat cupidatat.' },
+        photos: ['assets/placeholder/cartas/c5-1.svg', 'assets/placeholder/cartas/c5-2.svg', 'assets/placeholder/cartas/c5-3.svg'] },
+      { label: { pt: 'Quis nostrud:', en: 'Quis nostrud:' }, title: { pt: 'Ullamco', en: 'Ullamco' }, desc: { pt: '', en: '' },
+        photos: ['assets/placeholder/cartas/c6-1.svg', 'assets/placeholder/cartas/c6-2.svg', 'assets/placeholder/cartas/c6-3.svg'] }
+    ]
   },
 
   // PROVISÓRIO: links de contato

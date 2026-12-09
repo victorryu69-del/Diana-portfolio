@@ -33,13 +33,6 @@
     }).join('');
   }
 
-  function renderAbout() {
-    const a = C.about;
-    $('aboutPhoto').innerHTML = a.photo ? `<img src="${esc(a.photo)}" alt="Diana Alcalde" loading="lazy" decoding="async">` : '';
-    $('aboutText').textContent = a.text[lang] || a.text.pt;
-    $('services').innerHTML = (a.services[lang] || a.services.pt).map(s => `<li>${esc(s)}</li>`).join('');
-  }
-
   function renderContacts() {
     $('contacts').innerHTML = C.contacts.map(c => {
       const ext = /^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : '';
@@ -51,7 +44,7 @@
   function splitTitles() {
     document.querySelectorAll('[data-split]').forEach(el => {
       el.setAttribute('aria-label', el.textContent);
-      el.innerHTML = [...el.textContent].map((ch, i) => `<span class="ch" aria-hidden="true" style="--i:${i}">${esc(ch)}</span>`).join('');
+      el.innerHTML = [...el.textContent].map((ch, i) => `<span class="ch" aria-hidden="true" style="--i:${i}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
     });
   }
 
@@ -63,7 +56,7 @@
     document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
     document.querySelectorAll('[data-set-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
     const open = [...document.querySelectorAll('.proj.open')].map(p => p.dataset.i);
-    renderProjects(); renderAbout(); renderContacts(); splitTitles();
+    renderProjects(); renderContacts(); splitTitles(); Deck.setLang(lang);
     open.forEach(i => toggleProject(document.querySelector(`.proj[data-i="${i}"]`), true));
     observe();
     fit();
@@ -170,15 +163,22 @@
 
   if (fine) {
     addEventListener('pointermove', e => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType === 'touch') return;
       tx = e.clientX / innerWidth; ty = e.clientY / innerHeight;
       dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; dot.style.opacity = 1;
+      document.documentElement.classList.add('dot-on');
+      dot.classList.toggle('grab', !!(e.target.closest && e.target.closest('.pack-strip, .card.top')));
     });
     document.addEventListener('pointerleave', () => { tx = .5; ty = .45; dot.style.opacity = 0; });
+    // saindo da janela ou mudando de aba, a seta normal volta
+    document.documentElement.addEventListener('mouseleave', () => document.documentElement.classList.remove('dot-on'));
+    addEventListener('blur', () => document.documentElement.classList.remove('dot-on'));
   }
 
   /* ---------- Começo ---------- */
   $('year').textContent = new Date().getFullYear();
+  Deck.setT(t);
+  Deck.init($('deck'), $('deckBtn'), C, reduce);
   applyLang();
   tgt = scrollTone(); cur = tgt.slice();
   if (reduce) { paintOnce(); addEventListener('scroll', () => { cur = scrollTone(); paintOnce(); }, { passive: true }); }
