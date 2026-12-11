@@ -129,7 +129,7 @@ window.Deck = (function () {
             <div class="card-dots">${c.photos.map((_, k) => `<button type="button" data-k="${k}"${k === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
             <p class="card-label"></p>
             <h3 class="card-title"></h3>
-            <p class="card-desc"></p>${c.joker ? '' : `<span class="card-num" aria-hidden="true">0${i + 1}/0${C.about.cards.length}</span>`}
+            <p class="card-desc"></p>
           </div>
           <div class="card-back" aria-hidden="true">${MOON}<span>DA</span><small>Diana Alcalde</small></div>
         </div>
