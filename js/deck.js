@@ -174,6 +174,7 @@ window.Deck = (function () {
     cards().forEach(card => {
       const c = C.about.cards[+card.dataset.i];
       card.querySelector('.card-label').textContent = pick(c.label);
+      card.querySelector('.card-label').hidden = !pick(c.label);
       card.querySelector('.card-title').textContent = pick(c.title);
       const d = pick(c.desc);
       card.querySelector('.card-desc').textContent = d;

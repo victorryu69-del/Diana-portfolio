@@ -73,8 +73,8 @@ window.CONTENT = {
       { label: { pt: 'Antes do design:', en: 'Before design:' }, title: { pt: 'Arte e Cultura', en: 'Art & Culture' },
         desc: { pt: "O design veio da minha ligação com a arte, que começou no desenho e na pintura e hoje continua nas exposições que visito.", en: "Design came from my bond with art, which started with drawing and painting and today goes on in the exhibitions I visit." },
         photos: ['assets/sobre/arte-1.jpg', 'assets/sobre/arte-2.jpg', 'assets/sobre/arte-3.jpg'] },
-      { joker: true, label: { pt: 'E tudo mais:', en: 'And everything else:' }, title: { pt: 'Coringa', en: 'Wild card' },
-        desc: { pt: "É sempre um desafio colocar em poucas cartas tudo que compõe a gente. O Coringa é isso: eu não sou esses pontos separados, sou tudo junto num lugar só.", en: "It's always hard to fit everything that makes you into a few cards. That's the Wild card: I'm not these separate pieces, I'm all of them in one place." },
+      { joker: true, label: { pt: '', en: '' }, title: { pt: 'Coringa', en: 'Wild card' },
+        desc: { pt: "É sempre um desafio colocar em poucas cartas tudo que compõe a gente. Por isso essa fica em aberto, guardada pro que ainda vem por aí.", en: "It's always hard to fit everything that makes you into a few cards. So this one stays open, saved for what's still to come." },
         photos: ['assets/sobre/coringa-mandala.jpg', 'assets/sobre/coringa-livraria.jpg', 'assets/sobre/coringa-praia.jpg'] }
     ]
   },
