@@ -6,7 +6,7 @@
 window.CONTENT = {
   ui: {
     pt: {
-      'meta.title': 'Diana Alcalde — Designer Gráfica',
+      'meta.title': 'Diana Alcalde',
       'hero.tag': 'DESIGNER GRÁFICA',
       'nav.trabalhos': 'trabalhos',
       'nav.sobre': 'sobre',
@@ -28,7 +28,7 @@ window.CONTENT = {
       'lang.label': 'Idioma'
     },
     en: {
-      'meta.title': 'Diana Alcalde — Graphic Designer',
+      'meta.title': 'Diana Alcalde',
       'hero.tag': 'GRAPHIC DESIGNER',
       'nav.trabalhos': 'works',
       'nav.sobre': 'about',
