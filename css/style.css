@@ -150,9 +150,11 @@ html.rm .proj-more { transition: none; }
 .card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .75s var(--spring-soft) calc(var(--d, 0ms) + 80ms); }
 .card.up .card-inner { transform: none; }
 .card-face, .card-back { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.card-back { transform: rotateY(180deg); background: var(--deep); display: flex; align-items: center; justify-content: center; }
+.card-back { transform: rotateY(180deg); background: radial-gradient(90% 60% at 50% 30%, #6a2408, var(--deep) 70%); color: var(--sticker); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 9cqw; }
 .card-back::before { content: ''; position: absolute; inset: 5cqw; border: 1px solid rgba(255,138,42,.4); border-radius: 4px; }
-.card-back span { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 22cqw; color: var(--sticker); line-height: 1; }
+.back-moon { width: 84%; height: auto; flex: none; }
+.card-back span { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 22cqw; line-height: 1; margin-top: 5cqw; }
+.card-back small { font-weight: 500; font-size: 3.6cqw; letter-spacing: .3em; text-transform: uppercase; opacity: .7; margin-top: 2cqw; padding-left: .3em; }
 .card-face { background: #2A1810; color: var(--cream); padding: 6cqw; display: flex; flex-direction: column; }
 .card-photos { position: relative; flex: none; width: 100%; aspect-ratio: 1; background: rgba(255,248,238,.08); }
 .card-photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s ease; pointer-events: none; }
@@ -165,6 +167,13 @@ html.rm .proj-more { transition: none; }
 .card-title { font-size: 10.5cqw; font-weight: 700; line-height: .92; letter-spacing: -.04em; margin-top: 1.5cqw; }
 .card-desc { font-size: 3.9cqw; line-height: 1.38; opacity: .85; margin-top: 2.6cqw; text-wrap: pretty; }
 /* Coringa: a carta "um pouco de tudo" tem a frente laranja */
+/* Cartas normais: estilo colecionador — papel com grão, moldura fina laranja e número no canto */
+.card:not(.joker) .card-face { background: radial-gradient(120% 80% at 30% 0%, #3b2216, #22120a 70%); }
+.card:not(.joker) .card-face::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.card:not(.joker) .card-face::after { content: ''; position: absolute; inset: 2.6cqw; border: 1px solid rgba(255,138,42,.55); border-radius: 5px; pointer-events: none; }
+.card:not(.joker) .card-photos { outline: 1px solid rgba(255,138,42,.55); outline-offset: 3px; }
+.card-num { position: absolute; right: 7cqw; top: .4cqw; padding: 0 1.5cqw; background: #3a2115; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 5.5cqw; line-height: 1; color: var(--sticker); }
+
 /* Coringa: laranja escuro holográfico, texto branco; um brilho furta-cor passa devagar pela carta */
 .card.joker .card-face { background: linear-gradient(155deg, #c2410f 0%, #8f2a07 45%, #5c1804 100%); color: #fff; isolation: isolate; }
 .card.joker .card-face::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: color-dodge; opacity: .9;
@@ -181,10 +190,16 @@ html.rm .card.joker .card-face::before { animation: none; background-position: 5
 
 /* Centro do grimório: a Diana também é uma carta (frente creme), com o nome dela embaixo */
 .grim-card { position: absolute; left: 50%; top: 50%; z-index: 6; width: var(--cw); height: var(--ch); container-type: inline-size; transform: translate(-50%, -50%) scale(.5); opacity: 0; pointer-events: none; filter: blur(6px); transition: opacity .4s, transform .5s var(--ease), filter .4s; }
-.grim-card .card-face { background: var(--cream); color: var(--ink); padding: 4cqw 4cqw 0; box-shadow: 0 24px 50px -24px rgba(60,16,0,.6); }
+.grim-card .card-face { background: var(--cream); color: var(--ink); padding: 5cqw 5cqw 0; box-shadow: 0 24px 50px -24px rgba(60,16,0,.6); }
+/* moldura furta-cor que vai mudando, a mesma família de brilho do Coringa */
+.grim-card .card-face::after { content: ''; position: absolute; inset: 0; border-radius: 8px; padding: 2.4cqw; pointer-events: none;
+  background: linear-gradient(115deg, #ff8a2a, #ffd27a 25%, #9ff5d8 45%, #a9b8ff 60%, #ff9ad5 78%, #ff8a2a) 0 0 / 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: holo 6s ease-in-out infinite alternate; }
+html.rm .grim-card .card-face::after { animation: none; }
 .grim-card .card-photos { aspect-ratio: auto; flex: 1 1 auto; border-radius: 4px; overflow: hidden; }
 .grim-card .card-photos img { object-position: 50% 25%; }
-.grim-card .card-title { font-size: 13.5cqw; text-align: center; margin-top: 5cqw; }
+.grim-card .card-title { font-size: 12.5cqw; white-space: nowrap; text-align: center; margin-top: 5cqw; }
 .grim-sub { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 7cqw; line-height: 1.05; text-align: center; margin: 1.5cqw 0 6cqw; color: var(--deep); }
 .deck[data-state="grimoire"] .grim-card { opacity: 1; filter: none; transform: translate(-50%, -50%) scale(.6); transition: opacity .5s .4s, transform .9s .4s var(--spring), filter .5s .4s; }
 @media (max-width: 640px) { .deck[data-state="grimoire"] .grim-card { transform: translate(-50%, -50%) scale(.44); } }

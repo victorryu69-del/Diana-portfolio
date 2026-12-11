@@ -9,6 +9,18 @@ window.Deck = (function () {
   // Grimório: [x em larguras de carta, y em alturas de carta, giro, escala]
   const FAN = [[-0.84, -0.3, -14, 0.44], [-0.98, 0, -4, 0.44], [-0.84, 0.3, 10, 0.44], [0.84, -0.3, 14, 0.44], [0.98, 0, 4, 0.44], [0.84, 0.3, -10, 0.44]];
   const FAN_M = [[-0.4, -0.43, -6, 0.34], [0, -0.45, 0, 0.34], [0.4, -0.43, 6, 0.34], [-0.4, 0.43, 6, 0.34], [0, 0.45, 0, 0.34], [0.4, 0.43, -6, 0.34]];
+  // Verso das cartas: Diana, a deusa da lua. Lua crescente com halos e estrelinhas na metade de cima.
+  const MOON = `<svg class="back-moon" viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="92" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="2 5"/>
+    <circle cx="100" cy="100" r="74" stroke="currentColor" stroke-opacity=".35"/>
+    <path d="M122 46a56 56 0 1 0 0 108a46 46 0 1 1 0-108z" fill="currentColor"/>
+    <circle cx="100" cy="100" r="56" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="1 3"/>
+    <g fill="currentColor">
+      <path d="M156 52l2.4 6.6 6.6 2.4-6.6 2.4-2.4 6.6-2.4-6.6-6.6-2.4 6.6-2.4z"/>
+      <path d="M40 150l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/>
+      <circle cx="150" cy="140" r="1.8"/><circle cx="48" cy="58" r="1.4"/><circle cx="170" cy="104" r="1.2"/><circle cx="28" cy="104" r="1.2"/>
+    </g>
+  </svg>`;
   const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
   const IDLE_HINT = 7000; // a dica de gesto só se repete se a pessoa ficar parada
 
@@ -71,7 +83,25 @@ window.Deck = (function () {
       g2.gain.setValueAtTime(0.22, t0); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
       k.connect(hp).connect(g2).connect(out); k.start(t0, Math.random() * 0.5); k.stop(t0 + 0.05);
     }
-    return { tear, plim, whoosh, warm: ac, get on() { return on; }, set(v) { on = v; try { localStorage.setItem('deck-sound', v ? 'on' : 'off'); } catch (_) {} } };
+    // embaralhar: as cartas batendo umas nas outras (estalinhos acelerando) e um toque abafado no fim
+    function shuffle() {
+    Sound.shuffle();
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime + 0.02;
+      let t = 0;
+      for (let k = 0; k < 18; k++) {
+        const s = noise(c), hp = c.createBiquadFilter(), g = c.createGain(), at = t0 + t;
+        hp.type = 'bandpass'; hp.Q.value = 0.7; hp.frequency.value = 2200 + Math.random() * 1800;
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.1 + Math.random() * 0.12, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+        s.connect(hp).connect(g).connect(out); s.start(at, Math.random() * 0.8); s.stop(at + 0.04);
+        t += 0.045 - k * 0.0015 + Math.random() * 0.01;
+      }
+      const at = t0 + t + 0.08, s = noise(c), lp = c.createBiquadFilter(), g = c.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 700;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.35, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+      s.connect(lp).connect(g).connect(out); s.start(at, Math.random() * 0.5); s.stop(at + 0.1);
+    }
+    return { tear, plim, whoosh, shuffle, warm: ac, get on() { return on; }, set(v) { on = v; try { localStorage.setItem('deck-sound', v ? 'on' : 'off'); } catch (_) {} } };
   })();
 
   let el, btn, hint, snd, C, t = k => k, reduce = false;
@@ -99,9 +129,9 @@ window.Deck = (function () {
             <div class="card-dots">${c.photos.map((_, k) => `<button type="button" data-k="${k}"${k === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
             <p class="card-label"></p>
             <h3 class="card-title"></h3>
-            <p class="card-desc"></p>
+            <p class="card-desc"></p>${c.joker ? '' : `<span class="card-num" aria-hidden="true">0${i + 1}/0${C.about.cards.length}</span>`}
           </div>
-          <div class="card-back" aria-hidden="true"><span>DA</span></div>
+          <div class="card-back" aria-hidden="true">${MOON}<span>DA</span><small>Diana Alcalde</small></div>
         </div>
       </article>`).join('')}
       <article class="grim-card">
@@ -464,7 +494,7 @@ window.Deck = (function () {
       if (focus) el.querySelector('.card.top')?.focus({ preventScroll: true });
     } else {
       stopPhotos(); ui();
-      setTimeout(() => { state = 'grimoire'; cards().forEach(c => showPhoto(c, 0)); layout(); }, 520);
+      setTimeout(() => { state = 'grimoire'; cards().forEach(c => showPhoto(c, 0)); layout(); setTimeout(startPhotos, 1200); }, 520);
     }
   }
 
@@ -473,6 +503,7 @@ window.Deck = (function () {
     const strip = el.querySelector('.pack-strip');
     strip.getAnimations().forEach(a => a.cancel());
     strip.removeAttribute('style');
+    stopPhotos();
     order = C.about.cards.map((_, i) => i);
     cards().forEach(c => showPhoto(c, 0));
     thrown = false;
@@ -490,7 +521,20 @@ window.Deck = (function () {
   }
   function startPhotos() {
     stopPhotos();
-    if (reduce || state !== 'stack') return;
+    if (reduce) return;
+    if (state === 'grimoire') {
+      // grimório aberto: todas as cartas seguem trocando de foto, cada uma a cada 3s,
+      // uma de cada vez em sequência, pra não piscar tudo junto
+      const all = cards(), step = 3000 / all.length;
+      let n = 0;
+      timer = setInterval(() => {
+        if (!visible || document.hidden) return;
+        const c = all[n++ % all.length];
+        showPhoto(c, ((+c.dataset.k || 0) + 1) % c.querySelectorAll('.card-photos img').length);
+      }, step);
+      return;
+    }
+    if (state !== 'stack') return;
     timer = setInterval(() => {
       if (!visible || document.hidden || drag) return;
       const top = el.querySelector('.card.top');
