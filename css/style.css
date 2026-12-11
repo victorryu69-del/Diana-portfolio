@@ -165,10 +165,19 @@ html.rm .proj-more { transition: none; }
 .card-title { font-size: 10.5cqw; font-weight: 700; line-height: .92; letter-spacing: -.04em; margin-top: 1.5cqw; }
 .card-desc { font-size: 3.9cqw; line-height: 1.38; opacity: .85; margin-top: 2.6cqw; text-wrap: pretty; }
 /* Coringa: a carta "um pouco de tudo" tem a frente laranja */
-.card.joker .card-face { background: var(--sticker); color: var(--ink); }
-.card.joker .card-photos { background: rgba(20,10,4,.12); }
-.card.joker .card-dots button { background: rgba(20,10,4,.25); }
-.card.joker .card-dots button[aria-current] { background: var(--ink); }
+/* Coringa: laranja escuro holográfico, texto branco; um brilho furta-cor passa devagar pela carta */
+.card.joker .card-face { background: linear-gradient(155deg, #c2410f 0%, #8f2a07 45%, #5c1804 100%); color: #fff; isolation: isolate; }
+.card.joker .card-face::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: color-dodge; opacity: .9;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,120,200,.5) 30%, rgba(255,230,120,.6) 38%, rgba(120,255,210,.5) 46%, rgba(120,170,255,.5) 54%, transparent 68%) 0 0 / 300% 300%;
+  animation: holo 6s ease-in-out infinite alternate; }
+.card.joker .card-face::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .28; mix-blend-mode: overlay;
+  background: repeating-linear-gradient(60deg, rgba(255,255,255,.6) 0 1px, transparent 1px 7px); }
+@keyframes holo { from { background-position: 100% 100%; } to { background-position: 0 0; } }
+html.rm .card.joker .card-face::before { animation: none; background-position: 50% 50%; }
+.card.joker .card-label, .card.joker .card-desc { opacity: .92; }
+.card.joker .card-photos { background: rgba(0,0,0,.2); }
+.card.joker .card-dots button { background: rgba(255,255,255,.3); }
+.card.joker .card-dots button[aria-current] { background: #fff; }
 
 /* Centro do grimório: a Diana também é uma carta (frente creme), com o nome dela embaixo */
 .grim-card { position: absolute; left: 50%; top: 50%; z-index: 6; width: var(--cw); height: var(--ch); container-type: inline-size; transform: translate(-50%, -50%) scale(.5); opacity: 0; pointer-events: none; filter: blur(6px); transition: opacity .4s, transform .5s var(--ease), filter .4s; }
