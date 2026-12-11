@@ -1,4 +1,4 @@
-/* Sobre mim: pacote de figurinhas → carta sorteada → pilha de cartas → grimório
+/* Sobre mim: pacote fechado com as cartas dentro → rasga → as cartas saem do pacote → pilha → grimório
    Movimento: o arrasto segue o dedo direto no transform; ao soltar, a carta segue
    com a velocidade real do gesto (física em requestAnimationFrame) ou volta com mola.
    As mudanças de estado (dar as cartas, grimório, fechar o pacote) são transições
@@ -12,7 +12,69 @@ window.Deck = (function () {
   const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
   const IDLE_HINT = 7000; // a dica de gesto só se repete se a pessoa ficar parada
 
-  let el, btn, hint, C, t = k => k, reduce = false;
+  /* ---------- Sons: rasgo, "plim" das cartas saindo e a carta jogada ----------
+     Gerados com Web Audio (ruído filtrado e senos curtos). Só tocam depois de um
+     gesto da pessoa, e o botão de som desliga tudo (fica lembrado no navegador). */
+  const Sound = (() => {
+    let ctx = null, out = null, buf = null, on = true;
+    try { on = localStorage.getItem('deck-sound') !== 'off'; } catch (_) {}
+    function ac() {
+      if (!on) return null;
+      if (!ctx) {
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        ctx = new A(); out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function noise(c) {
+      if (!buf) { buf = c.createBuffer(1, c.sampleRate, c.sampleRate); const ch = buf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      const s = c.createBufferSource(); s.buffer = buf; return s;
+    }
+    // papel rasgando: ruído granulado, com a amplitude pulando como fibras rompendo
+    function tear() {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime + 0.01, dur = 0.5;
+      const s = noise(c), bp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(1600, t0); bp.frequency.linearRampToValueAtTime(3400, t0 + dur);
+      hp.type = 'highpass'; hp.frequency.value = 600;
+      g.gain.setValueAtTime(0, t0);
+      for (let k = 0; k < 28; k++) g.gain.setValueAtTime((0.12 + Math.random() * 0.4) * (1 - k / 34), t0 + k * dur / 28);
+      g.gain.linearRampToValueAtTime(0, t0 + dur + 0.05);
+      s.connect(bp).connect(hp).connect(g).connect(out);
+      s.start(t0, Math.random() * 0.4); s.stop(t0 + dur + 0.08);
+    }
+    // "plim": sininho curto, subindo de nota a cada carta que sai
+    const NOTES = [0, 2, 4, 7, 9, 12];
+    function plim(i, when) {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime + (when || 0), f = 1046.5 * Math.pow(2, NOTES[i % NOTES.length] / 12);
+      [[f, 0.12], [f * 2.01, 0.035], [f * 3.02, 0.015]].forEach(([fr, a]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = fr;
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+        o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.5);
+      });
+    }
+    // carta jogada: estalo do papel saindo dos dedos + o vento do arremesso (mais forte quanto mais rápido)
+    function whoosh(speed) {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime, v = Math.min(3, speed || 1), dur = 0.3 - v * 0.04, amp = 0.16 + v * 0.07;
+      const s = noise(c), bp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = 'bandpass'; bp.Q.value = 1.1;
+      bp.frequency.setValueAtTime(450, t0); bp.frequency.exponentialRampToValueAtTime(2400 + v * 300, t0 + dur * 0.55); bp.frequency.exponentialRampToValueAtTime(800, t0 + dur);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp, t0 + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      s.connect(bp).connect(g).connect(out); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02);
+      const k = noise(c), hp = c.createBiquadFilter(), g2 = c.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 2800;
+      g2.gain.setValueAtTime(0.22, t0); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
+      k.connect(hp).connect(g2).connect(out); k.start(t0, Math.random() * 0.5); k.stop(t0 + 0.05);
+    }
+    return { tear, plim, whoosh, warm: ac, get on() { return on; }, set(v) { on = v; try { localStorage.setItem('deck-sound', v ? 'on' : 'off'); } catch (_) {} } };
+  })();
+
+  let el, btn, hint, snd, C, t = k => k, reduce = false;
   let state = 'closed', order = [], timer = null, visible = false, thrown = false, drag = null, idle = null, peeked = false;
   const cards = () => [...el.querySelectorAll('.card')];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,11 +89,10 @@ window.Deck = (function () {
         <div class="pack-body">
           <span class="pack-name">DIANA<br>ALCALDE</span>
           <span class="pack-sticker"></span>
-          <span class="pack-count"></span>
         </div>
       </div>
       ${C.about.cards.map((c, i) => `
-      <article class="card" data-i="${i}">
+      <article class="card${c.joker ? ' joker' : ''}" data-i="${i}">
         <div class="card-inner">
           <div class="card-face">
             <div class="card-photos">${c.photos.map((p, k) => `<img src="${esc(p)}" alt="" loading="lazy" decoding="async" draggable="false"${k === 0 ? ' class="on"' : ''}>`).join('')}</div>
@@ -43,15 +104,23 @@ window.Deck = (function () {
           <div class="card-back" aria-hidden="true"><span>DA</span></div>
         </div>
       </article>`).join('')}
-      <figure class="grim-photo">
-        <img src="${esc(C.about.photo)}" alt="Diana Alcalde" loading="lazy" decoding="async" draggable="false">
-        <figcaption>Diana Alcalde</figcaption>
-      </figure>`;
+      <article class="grim-card">
+        <div class="card-face">
+          <div class="card-photos"><img class="on" src="${esc(C.about.photo)}" alt="Diana Alcalde" loading="lazy" decoding="async" draggable="false"></div>
+          <h3 class="card-title">Diana Alcalde</h3>
+          <p class="grim-sub"></p>
+        </div>
+      </article>`;
 
     hint = document.createElement('p');
     hint.className = 'deck-hint';
     hint.setAttribute('aria-live', 'polite');
     btn.before(hint);
+    snd = document.createElement('button');
+    snd.type = 'button';
+    snd.className = 'deck-sound';
+    btn.after(snd);
+    snd.addEventListener('click', () => { Sound.set(!Sound.on); ui(true); if (Sound.on) Sound.plim(0); });
 
     if (reduce) state = 'static';
     bindPack(); bindCards();
@@ -71,7 +140,7 @@ window.Deck = (function () {
     el.querySelector('.pack-hint').textContent = t('deck.drag');
     el.querySelector('.pack-strip').setAttribute('aria-label', t('deck.tearAria'));
     el.querySelector('.pack-sticker').textContent = t('sobre.title');
-    el.querySelector('.pack-count').textContent = t('deck.count');
+    el.querySelector('.grim-sub').textContent = t('deck.centerSub');
     cards().forEach(card => {
       const c = C.about.cards[+card.dataset.i];
       card.querySelector('.card-label').textContent = pick(c.label);
@@ -120,11 +189,13 @@ window.Deck = (function () {
       if (c._flying) return;
       const i = +c.dataset.i, k = order.indexOf(i);
       if (k < 0) { c.classList.add('gone'); return; }
-      if (state === 'closed') {
-        const j = k === 1 ? [-12, 6, -9] : k === 2 ? [12, -4, 7] : [0, 0, 0];
-        place(c, j[0], j[1], j[2], 1, 10 - k, k * 30);
-      } else if (state === 'drawn') {
-        place(c, 0, k === 0 ? -ch * 0.12 : 0, 0, 1, k === 0 ? 30 : 10 - k);
+      if (state === 'closed' || state === 'tearing') {
+        // guardadas dentro do pacote (ele cobre as cartas inteiras)
+        place(c, 0, 0, 0, 1, 10 - k, k * 30);
+      } else if (state === 'rising') {
+        // uma a uma, as cartas sobem e aparecem pela boca do pacote rasgado, em leque
+        const m = (k - (order.length - 1) / 2);
+        place(c, m * cw * 0.1, -ch * 0.32 + Math.abs(m) * 6, m * 5, 1, 10 - k, k * 110);
       } else {
         const j = JIT[Math.min(k, JIT.length - 1)];
         place(c, j[0], j[1], j[2], 1, 10 - k, k * 40);
@@ -144,6 +215,9 @@ window.Deck = (function () {
     }
     btn.hidden = state !== 'grimoire';
     btn.textContent = t('deck.shuffle');
+    snd.hidden = state === 'static';
+    snd.textContent = t(Sound.on ? 'deck.soundOn' : 'deck.soundOff');
+    snd.setAttribute('aria-pressed', String(Sound.on));
   }
 
   /* ---------- Dicas de gesto: uma vez, e de novo só se a pessoa ficar parada ---------- */
@@ -178,6 +252,7 @@ window.Deck = (function () {
       clearTimeout(idle);
       strip.getAnimations().forEach(a => a.cancel());
       sx = lx = e.clientX; lt = performance.now(); dir = 0; p = 0; vx = 0;
+      Sound.warm();
       try { strip.setPointerCapture(e.pointerId); } catch (_) {}
       strip.classList.add('drag'); pack.classList.add('drag');
     });
@@ -207,7 +282,7 @@ window.Deck = (function () {
     strip.addEventListener('pointerup', end);
     strip.addEventListener('pointercancel', end);
     strip.addEventListener('keydown', e => {
-      if ((e.key === 'Enter' || e.key === ' ') && state === 'closed') { e.preventDefault(); tear(1, 0, true); }
+      if ((e.key === 'Enter' || e.key === ' ') && state === 'closed') { e.preventDefault(); Sound.warm(); tear(1, 0, true); }
     });
   }
 
@@ -241,8 +316,14 @@ window.Deck = (function () {
       { transform: 'translate(-50%, calc(-50% + 7px)) rotate(-1deg)', offset: 0.3 },
       { transform: 'translate(-50%, -50%) rotate(-2deg)' }
     ], { duration: 420, easing: EASE_OUT });
-    setTimeout(() => { state = 'drawn'; layout(); }, 380);
-    setTimeout(() => { state = 'stack'; layout(); startPhotos(); setTimeout(nudgeCard, 1400); }, 1300);
+    Sound.tear();
+    // as cartas saem do pacote, cada uma com um "plim" no momento em que aparece
+    setTimeout(() => {
+      state = 'rising'; layout();
+      order.forEach((_, k) => Sound.plim(k, k * 0.11 + 0.12));
+    }, 300);
+    // o pacote vazio cai e as cartas descem pra pilha
+    setTimeout(() => { state = 'stack'; layout(); startPhotos(); setTimeout(nudgeCard, 1400); }, 300 + order.length * 110 + 650);
   }
 
   /* ---------- Jogar a carta pra qualquer lado ---------- */
@@ -346,6 +427,7 @@ window.Deck = (function () {
     };
     card._safe = setTimeout(() => { cancelAnimationFrame(card._raf); if (card._flying) land(card, x + nx * far, y + ny * far, r); }, 1500);
     card._raf = requestAnimationFrame(step);
+    Sound.whoosh(speed);
     advance();
   }
 
@@ -358,6 +440,7 @@ window.Deck = (function () {
     card.style.transform = T(p.x + nx * 40, p.y + ny * 40, p.r, 1);
     card.style.opacity = 0;
     setTimeout(() => land(card, p.x + nx * 40, p.y + ny * 40, p.r), 170);
+    Sound.whoosh(1);
     advance(true);
   }
 

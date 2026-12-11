@@ -17,7 +17,9 @@ window.CONTENT = {
       'deck.drag': 'arraste ← →',
       'deck.tearAria': 'Rasgar o pacote',
       'deck.tearHint': 'arraste a faixa de cima para o lado e rasgue o pacote',
-      'deck.count': '6 cartas',
+      'deck.centerSub': 'e essas são as partes que me compõem',
+      'deck.soundOn': 'som: ligado',
+      'deck.soundOff': 'som: desligado',
       'deck.throwHint': 'segure a carta e jogue pra qualquer lado',
       'deck.next': 'Próxima carta',
       'deck.photo': 'Foto',
@@ -37,7 +39,9 @@ window.CONTENT = {
       'deck.drag': 'drag ← →',
       'deck.tearAria': 'Tear the pack open',
       'deck.tearHint': 'drag the top strip sideways to tear the pack open',
-      'deck.count': '6 cards',
+      'deck.centerSub': 'and these are the pieces that make me',
+      'deck.soundOn': 'sound: on',
+      'deck.soundOff': 'sound: off',
       'deck.throwHint': 'hold the card and flick it any way you like',
       'deck.next': 'Next card',
       'deck.photo': 'Photo',
@@ -47,23 +51,31 @@ window.CONTENT = {
     }
   },
 
-  // PROVISÓRIO: sobre mim = pacote com 6 cartas + foto dela no centro do grimório.
-  // Cada carta: rótulo pequeno, título grande, descrição curta (opcional, pode ficar '') e 3 fotos (4:5, de preferência WebP).
+  // Sobre mim = pacote com 6 cartas + foto dela no centro do grimório.
+  // Fotos: as 3 primeiras de cada coluna da "visão geral" (pasta cartas). A carta 6 é o Coringa,
+  // com fotos que sobraram e que juntam um pouco de tudo.
+  // PROVISÓRIO: rótulos e descrições até a Diana mandar os textos dela (desc '' = sem descrição).
   about: {
-    photo: 'assets/placeholder/diana.svg',
+    photo: 'assets/sobre/diana.jpg',
     cards: [
-      { label: { pt: 'Desde sempre em:', en: 'Always based in:' }, title: { pt: 'São Paulo', en: 'São Paulo' }, desc: { pt: 'Lorem ipsum dolor sit amet, consectetur.', en: 'Lorem ipsum dolor sit amet, consectetur.' },
-        photos: ['assets/placeholder/cartas/c1-1.svg', 'assets/placeholder/cartas/c1-2.svg', 'assets/placeholder/cartas/c1-3.svg'] },
-      { label: { pt: 'Lorem ipsum:', en: 'Lorem ipsum:' }, title: { pt: 'Dolor sit', en: 'Dolor sit' }, desc: { pt: 'Sed do eiusmod tempor incididunt ut labore.', en: 'Sed do eiusmod tempor incididunt ut labore.' },
-        photos: ['assets/placeholder/cartas/c2-1.svg', 'assets/placeholder/cartas/c2-2.svg', 'assets/placeholder/cartas/c2-3.svg'] },
-      { label: { pt: 'Consectetur:', en: 'Consectetur:' }, title: { pt: 'Adipiscing', en: 'Adipiscing' }, desc: { pt: 'Ut enim ad minim veniam, quis nostrud.', en: 'Ut enim ad minim veniam, quis nostrud.' },
-        photos: ['assets/placeholder/cartas/c3-1.svg', 'assets/placeholder/cartas/c3-2.svg', 'assets/placeholder/cartas/c3-3.svg'] },
-      { label: { pt: 'Sed do eiusmod:', en: 'Sed do eiusmod:' }, title: { pt: 'Tempor', en: 'Tempor' }, desc: { pt: 'Duis aute irure dolor in reprehenderit.', en: 'Duis aute irure dolor in reprehenderit.' },
-        photos: ['assets/placeholder/cartas/c4-1.svg', 'assets/placeholder/cartas/c4-2.svg', 'assets/placeholder/cartas/c4-3.svg'] },
-      { label: { pt: 'Ut labore:', en: 'Ut labore:' }, title: { pt: 'Magna aliqua', en: 'Magna aliqua' }, desc: { pt: 'Excepteur sint occaecat cupidatat.', en: 'Excepteur sint occaecat cupidatat.' },
-        photos: ['assets/placeholder/cartas/c5-1.svg', 'assets/placeholder/cartas/c5-2.svg', 'assets/placeholder/cartas/c5-3.svg'] },
-      { label: { pt: 'Quis nostrud:', en: 'Quis nostrud:' }, title: { pt: 'Ullamco', en: 'Ullamco' }, desc: { pt: '', en: '' },
-        photos: ['assets/placeholder/cartas/c6-1.svg', 'assets/placeholder/cartas/c6-2.svg', 'assets/placeholder/cartas/c6-3.svg'] }
+      { label: { pt: 'Desde sempre em:', en: 'Always based in:' }, title: { pt: 'São Paulo', en: 'São Paulo' },
+        desc: { pt: "Gosto muito de andar de ônibus olhando a cidade pela janela (menos no trânsito, aí não). Dizem que sou contemplativa, e deve ser por isso que museu é um dos meus lugares favoritos.", en: "I love riding the bus and watching the city go by through the window (except in traffic, then no). People say I'm contemplative, which is probably why museums are some of my favorite places." },
+        photos: ['assets/sobre/sp-1.jpg', 'assets/sobre/sp-2.jpg', 'assets/sobre/sp-3.jpg'] },
+      { label: { pt: 'Onde eu recarrego:', en: 'Where I recharge:' }, title: { pt: 'Praia', en: 'Beach' },
+        desc: { pt: "Se em São Paulo eu já fico contemplando tudo, na praia é ainda mais. Sentar, ouvir o barulho das ondas e ficar perto da natureza é como eu descanso e recarrego de verdade.", en: "If I'm already contemplative in São Paulo, at the beach it's even more. Sitting down, listening to the waves and being close to nature is how I truly rest and recharge." },
+        photos: ['assets/sobre/praia-1.jpg', 'assets/sobre/praia-2.jpg', 'assets/sobre/praia-3.jpg'] },
+      { label: { pt: 'Pra desligar a cabeça:', en: 'To clear my head:' }, title: { pt: 'Esportes', en: 'Sports' },
+        desc: { pt: "Quero ser uma pessoa ativa e funcional quando ficar mais velha, então treino todo dia, e hoje isso já faz parte de mim. Corrida, natação, musculação: topo quase tudo, menos esporte perigoso, que aí dá medo.", en: "I want to stay active and independent as I get older, so I train every day, and by now it's part of who I am. Running, swimming, lifting: I'm in for almost anything, except dangerous sports. Those scare me." },
+        photos: ['assets/sobre/esportes-1.jpg', 'assets/sobre/esportes-2.jpg', 'assets/sobre/esportes-3.jpg'] },
+      { label: { pt: 'Minha companhia:', en: 'My sidekick:' }, title: { pt: 'Alaska', en: 'Alaska' },
+        desc: { pt: "Minha filha de quatro patas. Ganhei ela da minha mãe pra aprender a ter responsabilidade, e deu muito certo. É a gata mais fofa do mundo: minha Alasquinha.", en: "My four-legged daughter. My mom gave her to me so I'd learn some responsibility, and it really worked. She's the cutest cat in the world: my little Alaska." },
+        photos: ['assets/sobre/alaska-1.jpg', 'assets/sobre/alaska-2.jpg', 'assets/sobre/alaska-3.jpg'] },
+      { label: { pt: 'O que me move:', en: 'What moves me:' }, title: { pt: 'Arte & Cultura', en: 'Art & Culture' },
+        desc: { pt: "Sou formada em design gráfico, mas a arte vem de antes: desde criança eu pinto, principalmente quadros. Foi isso que me fez enxergar propósito no design.", en: "I have a degree in graphic design, but art came first: I've been painting since I was a kid, mostly canvases. That's what made me see a purpose in design." },
+        photos: ['assets/sobre/arte-1.jpg', 'assets/sobre/arte-2.jpg', 'assets/sobre/arte-3.jpg'] },
+      { joker: true, label: { pt: 'E tudo mais:', en: 'And everything else:' }, title: { pt: 'Coringa', en: 'Wild card' },
+        desc: { pt: "É sempre um desafio colocar em poucas cartas tudo que compõe a gente. O Coringa é isso: eu não sou esses pontos separados, sou tudo junto num lugar só.", en: "It's always hard to fit everything that makes you into a few cards. That's the Wild card: I'm not these separate pieces, I'm all of them in one place." },
+        photos: ['assets/sobre/coringa-mandala.jpg', 'assets/sobre/coringa-livraria.jpg', 'assets/sobre/coringa-praia.jpg'] }
     ]
   },
 

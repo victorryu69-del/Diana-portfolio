@@ -104,8 +104,11 @@ html.rm .proj-more { transition: none; }
 }
 
 /* Sobre mim: pacote e cartas */
-.deck { --cw: min(300px, 62vw); --ch: calc(var(--cw) * 1.5); position: relative; height: calc(var(--ch) * 1.42); perspective: 1400px; overflow-x: clip; user-select: none; -webkit-user-select: none; }
-.deck-ui { display: flex; justify-content: center; align-items: center; min-height: 40px; }
+.deck { --cw: min(300px, 62vw); --ch: calc(var(--cw) * 1.62); position: relative; height: calc(var(--ch) * 1.45); perspective: 1400px; overflow-x: clip; user-select: none; -webkit-user-select: none; }
+.deck-ui { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 16px; min-height: 40px; }
+.deck-sound { background: none; color: var(--cream); font-weight: 500; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; line-height: 1; padding: .7em .9em .6em; border-radius: 999px; border: 1px solid rgba(255,248,238,.35); opacity: .75; transition: opacity .2s, border-color .2s; }
+.deck-sound:hover, .deck-sound:focus-visible { opacity: 1; border-color: var(--cream); outline: none; }
+.deck-sound[aria-pressed="false"] { opacity: .5; }
 .deck-hint { font-weight: 500; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; text-align: center; opacity: 0; transition: opacity .4s; }
 .deck-hint:not(:empty) { opacity: .9; }
 .deck-hint:empty { display: none; }
@@ -113,24 +116,29 @@ html.rm .proj-more { transition: none; }
 .deck-btn.strong { background: var(--cream); color: var(--ink); border-color: var(--cream); }
 .deck-btn:hover, .deck-btn:focus-visible { background: var(--deep); color: var(--sticker); border-color: var(--deep); outline: none; }
 
-.pack { position: absolute; left: 50%; top: 50%; z-index: 20; width: calc(var(--cw) * 1.08); height: calc(var(--ch) * 1.04); transform: translate(-50%, -50%) rotate(-2deg); transition: opacity .6s .55s, transform .8s .55s var(--ease), visibility 0s; }
-.deck:not([data-state="closed"]):not([data-state="tearing"]) .pack { opacity: 0; visibility: hidden; transform: translate(-50%, -25%) rotate(-2deg); pointer-events: none; transition: opacity .6s .35s, transform .9s .35s var(--ease), visibility 0s 1.3s; }
-.pack-strip, .pack-body { position: absolute; left: 0; right: 0; background: var(--cream); color: var(--ink); }
-.pack-strip { top: 0; height: 15%; z-index: 2; display: flex; align-items: center; justify-content: center; border-bottom: 2px dashed rgba(20,10,4,.28); touch-action: pan-y; }
+/* Pacote: embalagem metalizada (marrom → laranja) com as 6 cartas dentro.
+   Ele cobre as cartas inteiras; ao rasgar a faixa de cima, as cartas sobem pela boca do pacote. */
+.pack { --foil-top: #3a1204; --foil-bottom: #c2410f; position: absolute; left: 50%; top: 50%; z-index: 20; width: calc(var(--cw) * 1.1); height: calc(var(--ch) * 1.06); transform: translate(-50%, -50%) rotate(-2deg); transition: opacity .6s .55s, transform .8s .55s var(--ease), visibility 0s; filter: drop-shadow(0 18px 24px rgba(60,16,0,.35)); }
+.deck:not([data-state="closed"]):not([data-state="tearing"]):not([data-state="rising"]) .pack { opacity: 0; visibility: hidden; transform: translate(-50%, -18%) rotate(-2deg); pointer-events: none; transition: opacity .45s .1s, transform .7s var(--ease), visibility 0s .8s; }
+.pack-strip, .pack-body { position: absolute; left: 0; right: 0; color: var(--cream); }
+.pack-strip { top: 0; height: 13%; z-index: 2; display: flex; align-items: center; justify-content: center; background: var(--foil-top); border-bottom: 2px dashed rgba(255,248,238,.4); touch-action: pan-y; cursor: grab; }
 .pack-strip::before, .pack-body::after { content: ''; position: absolute; left: 0; right: 0; height: 9px; background-size: 18px 18px; background-repeat: repeat-x; }
-.pack-strip::before { top: -9px; background-image: linear-gradient(-45deg, var(--cream) 9px, transparent 0), linear-gradient(45deg, var(--cream) 9px, transparent 0); background-position: left bottom; }
+.pack-strip::before { top: -9px; background-image: linear-gradient(-45deg, var(--foil-top) 9px, transparent 0), linear-gradient(45deg, var(--foil-top) 9px, transparent 0); background-position: left bottom; }
 .pack-strip { transition: transform .5s var(--spring); }
 .pack.drag { transition: none; }
-.pack-strip.drag { transition: none; }
-.pack-strip:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
-.pack-hint { font-weight: 500; font-size: calc(var(--cw) * .05); letter-spacing: .06em; text-transform: uppercase; opacity: .55; animation: hint 1.6s ease-in-out infinite; }
-.pack-body { top: 15%; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--cw) * .06); }
-.pack-body::before { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .25;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .2 0 0 0 0 .05 0 0 0 1.1 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.pack-body::after { bottom: -9px; background-image: linear-gradient(-135deg, var(--cream) 9px, transparent 0), linear-gradient(135deg, var(--cream) 9px, transparent 0); background-position: left top; }
-.pack-name { font-weight: 700; font-size: calc(var(--cw) * .17); line-height: .82; letter-spacing: -.045em; text-align: center; }
-.pack-sticker { background: var(--sticker); color: var(--ink); font-family: 'Instrument Serif', serif; font-style: italic; font-size: calc(var(--cw) * .11); line-height: 1; letter-spacing: -.02em; padding: .04em .42em .15em; border-radius: 999px; }
-.pack-count { font-weight: 500; font-size: calc(var(--cw) * .042); letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 999px; padding: .45em .9em .38em; line-height: 1; }
+.pack-strip.drag { transition: none; cursor: grabbing; }
+.pack-strip:focus-visible { outline: 2px solid var(--cream); outline-offset: -6px; }
+.pack-hint { font-weight: 500; font-size: calc(var(--cw) * .048); letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.pack-body { top: 13%; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--cw) * .05);
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255,240,220,.22) 42%, transparent 54%),
+    linear-gradient(180deg, var(--foil-top), #7a2306 45%, var(--foil-bottom)); }
+/* granulação + leve vinco vertical no meio, como embalagem selada */
+.pack-body::before { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .35;
+  background-image: linear-gradient(90deg, transparent 49.6%, rgba(0,0,0,.25) 50%, transparent 50.4%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.pack-body::after { bottom: -9px; background-image: linear-gradient(-135deg, var(--foil-bottom) 9px, transparent 0), linear-gradient(135deg, var(--foil-bottom) 9px, transparent 0); background-position: left top; }
+.pack-name { position: relative; font-weight: 700; font-size: calc(var(--cw) * .17); line-height: .82; letter-spacing: -.045em; text-align: center; }
+.pack-sticker { position: relative; background: var(--sticker); color: var(--ink); font-family: 'Instrument Serif', serif; font-style: italic; font-size: calc(var(--cw) * .11); line-height: 1; letter-spacing: -.02em; padding: .04em .42em .15em; border-radius: 999px; transform: rotate(-3deg); }
 
 .card { --x: 0px; --y: 0px; --r: 0deg; --s: 1; position: absolute; left: 50%; top: 50%; width: var(--cw); height: var(--ch); container-type: inline-size;
   transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); transition: transform .9s var(--spring) var(--d, 0ms), opacity .45s var(--d, 0ms); }
@@ -146,7 +154,7 @@ html.rm .proj-more { transition: none; }
 .card-back::before { content: ''; position: absolute; inset: 5cqw; border: 1px solid rgba(255,138,42,.4); border-radius: 4px; }
 .card-back span { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 22cqw; color: var(--sticker); line-height: 1; }
 .card-face { background: #2A1810; color: var(--cream); padding: 6cqw; display: flex; flex-direction: column; }
-.card-photos { position: relative; flex: 0 0 62%; background: rgba(255,248,238,.08); clip-path: polygon(0 0, 70% 0, 70% 9%, 100% 9%, 100% 100%, 0 100%); }
+.card-photos { position: relative; flex: none; width: 100%; aspect-ratio: 1; background: rgba(255,248,238,.08); }
 .card-photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s ease; pointer-events: none; }
 .card-photos img.on { opacity: 1; }
 .card-dots { display: flex; gap: 2cqw; margin: 3.5cqw 0 4.5cqw; }
@@ -155,19 +163,28 @@ html.rm .proj-more { transition: none; }
 .card-dots button[aria-current] { background: var(--cream); }
 .card-label { font-size: 4.6cqw; font-weight: 500; line-height: 1.2; opacity: .8; }
 .card-title { font-size: 10.5cqw; font-weight: 700; line-height: .92; letter-spacing: -.04em; margin-top: 1.5cqw; }
-.card-desc { font-size: 4.2cqw; line-height: 1.35; opacity: .85; margin-top: 3cqw; }
+.card-desc { font-size: 3.9cqw; line-height: 1.38; opacity: .85; margin-top: 2.6cqw; text-wrap: pretty; }
+/* Coringa: a carta "um pouco de tudo" tem a frente laranja */
+.card.joker .card-face { background: var(--sticker); color: var(--ink); }
+.card.joker .card-photos { background: rgba(20,10,4,.12); }
+.card.joker .card-dots button { background: rgba(20,10,4,.25); }
+.card.joker .card-dots button[aria-current] { background: var(--ink); }
 
-.grim-photo { position: absolute; left: 50%; top: 50%; z-index: 6; width: calc(var(--cw) * .66); aspect-ratio: 4 / 5; transform: translate(-50%, -50%) scale(.85); opacity: 0; pointer-events: none; filter: blur(6px); transition: opacity .4s, transform .5s var(--ease), filter .4s; }
-.grim-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-.grim-photo figcaption { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); white-space: nowrap; background: var(--cream); color: var(--ink); font-weight: 500; font-size: 13px; line-height: 1; padding: .45em .9em .38em; border-radius: 999px; }
-.deck[data-state="grimoire"] .grim-photo { opacity: 1; filter: none; transform: translate(-50%, -50%); transition: opacity .5s .4s, transform .9s .4s var(--spring), filter .5s .4s; }
-@media (max-width: 640px) { .grim-photo { width: calc(var(--cw) * .56); } }
+/* Centro do grimório: a Diana também é uma carta (frente creme), com o nome dela embaixo */
+.grim-card { position: absolute; left: 50%; top: 50%; z-index: 6; width: var(--cw); height: var(--ch); container-type: inline-size; transform: translate(-50%, -50%) scale(.5); opacity: 0; pointer-events: none; filter: blur(6px); transition: opacity .4s, transform .5s var(--ease), filter .4s; }
+.grim-card .card-face { background: var(--cream); color: var(--ink); padding: 4cqw 4cqw 0; box-shadow: 0 24px 50px -24px rgba(60,16,0,.6); }
+.grim-card .card-photos { aspect-ratio: auto; flex: 1 1 auto; border-radius: 4px; overflow: hidden; }
+.grim-card .card-photos img { object-position: 50% 25%; }
+.grim-card .card-title { font-size: 13.5cqw; text-align: center; margin-top: 5cqw; }
+.grim-sub { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 7cqw; line-height: 1.05; text-align: center; margin: 1.5cqw 0 6cqw; color: var(--deep); }
+.deck[data-state="grimoire"] .grim-card { opacity: 1; filter: none; transform: translate(-50%, -50%) scale(.6); transition: opacity .5s .4s, transform .9s .4s var(--spring), filter .5s .4s; }
+@media (max-width: 640px) { .deck[data-state="grimoire"] .grim-card { transform: translate(-50%, -50%) scale(.44); } }
 
 /* Reduzir movimento: pacote já aberto, cartas lado a lado */
 .deck[data-state="static"] { height: auto; perspective: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px; padding: 0 var(--gutter); }
 .deck[data-state="static"] .pack { display: none; }
-.deck[data-state="static"] .card, .deck[data-state="static"] .grim-photo { position: relative; left: auto; top: auto; width: auto; height: auto; aspect-ratio: 2 / 3; transform: none; opacity: 1; }
-.deck[data-state="static"] .grim-photo { grid-row: 1; aspect-ratio: 4 / 5; }
+.deck[data-state="static"] .card, .deck[data-state="static"] .grim-card { position: relative; left: auto; top: auto; width: auto; height: auto; aspect-ratio: 2 / 3; transform: none; opacity: 1; filter: none; }
+.deck[data-state="static"] .grim-card { grid-row: 1; }
 
 /* Contatos */
 .contacts li + li { margin-top: clamp(24px, 3vw, 44px); }
